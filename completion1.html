@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IELTS Reading CBT Practice - Linear Thinking</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom scrollbar for CBT feel */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+
+        /* Highlight and Note styles */
+        .highlight-yellow {
+            background-color: #fef08a;
+            cursor: pointer;
+        }
+
+        .highlight-note {
+            background-color: #bfdbfe;
+            cursor: pointer;
+            border-bottom: 2px dashed #3b82f6;
+        }
+
+        .note-tooltip {
+            visibility: hidden;
+            background-color: #1f2937;
+            color: #fff;
+            text-align: center;
+            border-radius: 6px;
+            padding: 5px 10px;
+            position: absolute;
+            z-index: 50;
+            bottom: 125%;
+            left: 50%;
+            transform: translateX(-50%);
+            white-space: nowrap;
+            font-size: 0.875rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .highlight-note:hover .note-tooltip {
+            visibility: visible;
+        }
+
+        /* Floating toolbar */
+        #selection-toolbar {
+            display: none;
+            position: absolute;
+            z-index: 100;
+            background: white;
+            border: 1px solid #e5e7eb;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            border-radius: 0.375rem;
+            overflow: hidden;
+        }
+
+        .passage-content p {
+            margin-bottom: 1rem;
+            line-height: 1.7;
+            font-size: 1.05rem;
+        }
+
+        .passage-content h3 {
+            font-size: 1.25rem;
+            font-weight: bold;
+            margin-bottom: 0.75rem;
+            color: #1e3a8a;
+        }
+
+        .passage-content hr {
+            margin: 2rem 0;
+            border-color: #cbd5e1;
+        }
+
+        /* Interactive Inputs */
+        input.fill-blank {
+            border: none;
+            border-bottom: 2px solid #9ca3af;
+            background: transparent;
+            outline: none;
+            padding: 0.25rem 0.5rem;
+            text-align: center;
+            font-weight: 600;
+            color: #1f2937;
+            width: 150px;
+            transition: border-color 0.2s;
+        }
+
+        input.fill-blank:focus {
+            border-bottom-color: #2563eb;
+        }
+
+        .correct-ans {
+            border-bottom-color: #16a34a !important;
+            color: #16a34a;
+        }
+
+        .wrong-ans {
+            border-bottom-color: #dc2626 !important;
+            color: #dc2626;
+            text-decoration: line-through;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50 h-screen flex flex-col font-sans overflow-hidden">
+
+    <!-- Header -->
+    <header class="bg-blue-900 text-white shadow-md flex justify-between items-center px-6 py-4 flex-shrink-0">
+        <div class="flex items-center space-x-4">
+            <h1 class="text-xl font-bold tracking-wide">IELTS READING CBT</h1>
+            <select id="passage-selector"
+                class="bg-blue-800 text-white border border-blue-700 rounded px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <!-- Options populated by JS -->
+            </select>
+        </div>
+        <div class="flex items-center space-x-4">
+            <button id="vocab-btn"
+                class="hidden bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded font-semibold transition">
+                📚 Xem Từ Vựng
+            </button>
+            <button id="submit-btn"
+                class="bg-green-500 hover:bg-green-600 text-white px-6 py-2 rounded font-bold shadow transition">
+                Nộp Bài (Submit)
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content (2 Panes) -->
+    <main class="flex-1 flex overflow-hidden">
+        <!-- Left Pane: Reading Passage -->
+        <div id="left-pane"
+            class="w-1/2 h-full overflow-y-auto p-8 bg-white border-r border-gray-300 relative shadow-inner">
+            <div id="passage-container" class="max-w-3xl mx-auto passage-content text-gray-800">
+                <!-- Passage content here -->
+            </div>
+        </div>
+
+        <!-- Right Pane: Questions -->
+        <div id="right-pane" class="w-1/2 h-full overflow-y-auto p-8 bg-gray-50 relative">
+            <div id="questions-container" class="max-w-3xl mx-auto">
+                <!-- Questions content here -->
+            </div>
+        </div>
+    </main>
+
+    <!-- Floating Selection Toolbar -->
+    <div id="selection-toolbar" class="flex flex-row">
+        <button id="btn-highlight"
+            class="px-4 py-2 bg-white hover:bg-yellow-100 text-gray-700 font-medium text-sm border-r border-gray-200">
+            Highlight
+        </button>
+        <button id="btn-note" class="px-4 py-2 bg-white hover:bg-blue-100 text-gray-700 font-medium text-sm">
+            Note
+        </button>
+    </div>
+
+    <!-- Modal: Note Input -->
+    <div id="note-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-lg p-6 w-96 shadow-xl">
+            <h3 class="text-lg font-bold mb-4">Thêm ghi chú</h3>
+            <textarea id="note-input"
+                class="w-full border border-gray-300 rounded p-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                rows="3" placeholder="Nhập ghi chú của bạn..."></textarea>
+            <div class="mt-4 flex justify-end space-x-2">
+                <button id="btn-cancel-note"
+                    class="px-4 py-2 bg-gray-200 hover:bg-gray-300 rounded text-gray-800 transition">Hủy</button>
+                <button id="btn-save-note"
+                    class="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded text-white transition">Lưu</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Vocabulary -->
+    <div id="vocab-modal" class="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-xl shadow-2xl w-11/12 max-w-4xl max-h-[85vh] flex flex-col overflow-hidden">
+            <div class="bg-purple-700 px-6 py-4 flex justify-between items-center text-white">
+                <h2 class="text-2xl font-bold">Từ Vựng IELTS Đáng Chú Ý</h2>
+                <button id="close-vocab-btn" class="text-white hover:text-gray-200 text-2xl font-bold">&times;</button>
+            </div>
+            <div class="p-6 overflow-y-auto flex-1 bg-gray-50">
+                <p class="mb-4 text-gray-600">Những từ vựng Academic tần suất cao được trích xuất từ bài đọc. Hãy học
+                    thuộc cùng Linear Thinking nhé!</p>
+                <div id="vocab-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Vocab injected here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Database of passages and questions
+        const db = [
+            {
+                id: "test-mini",
+                title: "Practice: 10 Mini Passages",
+                content: `
+                    <h3>1. Architectural Materials</h3>
+                    <p>When studying historical buildings, one can see a clear progression in construction materials. Before the medieval period, timber was the most widely used building material in Europe, but it came to be replaced by stone in most major structures. Even the use of metals was limited in structural architecture before the industrial age. At that time, metal was mainly used for bridges and greenhouses due to its limited aesthetic appeal. However, the public perception of manmade materials changed and technological progress brought down metalwork’s cost, leading to it being used more. The first metal commonly used in architecture was cast iron, which could be formed into decorative shapes like stone. Architects even began using cast iron to construct building frames. Unfortunately, this particular metal has a low tensile strength and several of these buildings collapsed. To address this problem, builders turned to wrought iron and eventually to steel. As public opinion about manmade materials continued to change in the 19th century, the use of concrete became acceptable. The combination of steel and concrete was incredibly strong and allowed for the construction of taller buildings - thoroughly changing urban landscapes. Construction of the tallest building in the world, Dubai’s Burj Khalifa, used 4,000 tonnes of steel in combination with 330,000 cubic metres of concrete and 55,000 tonnes of reinforcing steel rebar.</p>
+                    <hr>
+                    <h3>2. Parrotfish Lifecycle</h3>
+                    <p>If you have ever been snorkelling or diving along a tropical coral reef, then you have probably heard regular crunching sounds while underwater. These are made when the colourful parrotfish remove algae from the reef’s surface by biting and scraping it with their parrot-like beaks. The lifecycle of these fascinating fish begins when they travel into the open sea to discharge their eggs, where they hatch. Following this their early life is spent as larvae in the ocean’s plankton population. They then move to the mangroves as juveniles and then to a reef where they will both hide from predators and clean the reef. Interestingly, throughout these stages of development, all parrotfish are drably coloured females. This is because parrotfish are sequential hermaphrodites, meaning they change gender as they age. When they enter the terminal phase of their lives, the young female parrotfish morph into more colourful males. These males then collect a harem of younger female parrotfish and spawn to produce yet another all-female group of larval parrotfish. A further interesting aspect of the parrotfish is its importance in the reef’s survival. According to researchers at the International Union for Conservation of Nature, without the cleaning activities of the parrotfish, the reefs would soon be overrun with algae and die.</p>
+                    <hr>
+                    <h3>3. Zimbabwe's Eastgate Centre</h3>
+                    <p>Zimbabwe’s Eastgate Centre should be the model for modern midrise commercial architecture. It was constructed without mechanical air conditioning, resulting in savings of approximately 3 million pounds for the complex’s owners. Surprisingly, the building was inspired by termite mounds. These wood-eating pests build large mounds that can reach 25 metres in height. However, most termites do not inhabit the upper part of the mounds, but they live in a gallery at the base of it. The tall structure above is essentially a large chimney. It contains a central shaft that moves warmer air upward. This warm air then exits through holes near the mound’s top. Radial vents at the base intensify this action by capturing the wind and cooling the air at the base of the mound, creating a convection cycle in the structure. After understanding this process, Pearce designed the Eastgate Centre’s buildings as a series of rooms around a central shaft. Each room has ducts into the shaft and to the exterior resulting in heat dissipation as in the termite mound. Fans that pull air into the central shaft, producing continuous airflow, assist this system. Through this system, the offices in the Eastgate Centre have a stable internal temperature of approximately 23°C regardless of the external temperature.</p>
+                    <hr>
+                    <h3>4. Prairie Grasses</h3>
+                    <p>Prairie ecosystems are characterised by even terrain or gently sloping rolling hills, and by a predominance of herbaceous plant life. Trees, shrubs, and other woody plants are virtually absent in prairies, and there is very little shelter from the solar radiation and harsh breezes. Prairies generally receive a moderate amount of yearly precipitation, but summers are occasionally marked by severe drought. Consequently, for plants to thrive in the prairie ecosystem, they must endure seasonally dry conditions. Among the herbaceous plants suited for life in these ecosystems are prairie grasses, which have several adaptive mechanisms for survival.</p>
+                    <p>Leaves of prairie grasses vary in width, but most are long, thin blades. On the epidermal layer of the leaves are small holes, called stomata, which can be opened to let in carbon dioxide and release oxygen, or closed to retain moisture. Because carbon dioxide is essential for plant photosynthesis, the stomata must remain wide for gas exchange; however, air spaces within the leaf are full of water vapour, which evaporates unless the pores remain closed and presents a challenge during dry conditions. To overcome the problem, prairie grasses have evolved to distinguish between day and night. In the daytime, the grasses keep their stomata shut to minimise moisture loss. The plants then expand the pores in the evening when the air is cooler for respiration.</p>
+                    <hr>
+                    <h3>5. The Ancient Chariot</h3>
+                    <p>Around 2000 B.C., a new invention emerged that changed warfare during the period, the horse-drawn chariot. These light carriages provided cavalry archers with a flat platform from which to attack their enemies. Prior to this time armies that wished to proceed rapidly rode on horseback, but this was cumbersome because saddles and stirrups had not been invented. This made it difficult to steer, hold on to the horse and fire at the same time. Chariots made this much easier. At their most basic, chariots were wheeled platforms drawn behind one or more horses. Perhaps the most famous of these fighting vehicles were used by the ancient Egyptians. Although they did not invent the chariot, the Egyptians adapted them to improve their usefulness. One of the biggest changes was lightening the overall weight of the chariot by utilising newly invented spoked wheels rather than the traditional disk wheel. This made it easier for the horses to pull the chariots faster. However, speed was not the only benefit of the changes implemented by the Egyptians. They also made them much easier to control through the use of the yoke saddle and basic design changes. The yoke saddle was a saddle-like pad that sat on the horses’ backs with leather pieces across the horse's chests and bellies to prevent slippage and increase control. The riders’ platform, which was connected to the yoke saddle by a long wooden rod, was also redesigned. By moving the rider closer to the chariot’s axle, it became more stable for the riders, making it easier to aim and fire at their enemies. Finally, the Egyptians covered the axle with metal to prevent friction against the chariot’s platform. This not only improved the vehicle’s movement, but it also reduced damage to the vehicle, making them more reliable. Unfortunately, none of these improvements corrected other problems inherent with the chariot’s design, and by 1500 B.C. cavalry troops on horseback had replaced them in most military settings. However, they did remain in use as racing vehicles for hundreds of years to come.</p>
+                    <hr>
+                    <h3>6. Methods of Avian Navigation</h3>
+                    <p>Every year, millions of birds participate in annual migrations - moving from one area to another when weather changes make it difficult to find food or when they must seek out potential mates. Some of these journeys are rather simple and merely involve moving to a nearby area, but others can cover more than 10,000 kilometres. To travel such a great distance, birds must possess a strong ability to navigate. Today, it is believed that birds have three methods of navigation: piloting, orientation, and true navigation. Piloting is the easiest of these to understand, because it is how we most often find our way. Put simply, they move from one recognisable visual landmark to the next. Much like we know to turn left after a certain feature when coming home from the supermarket, birds know to follow landmarks, like a river that runs north and south, until they get to the next feature, like a lake. However, this can lead to a problem. When the bird looks at the river, which way should it head? To answer this question, birds may use the second method, orientation, which entails using clues to figure out direction. Over the course of the last 50 years, scientists have observed birds using the sun and stars as compasses to check their direction. Some have even been shown to be able to sense and use Earth’s magnetic field to orient themselves. The final method is true navigation, which requires the bird to determine its final destination and find a way to it from their current location. For scientists, this is the most fascinating aspect of avian navigation, because it cannot be explained as simply as the other two. At its most basic, true navigation is the way that birds compensate for problems with the other two systems. For instance, if a bird only knew to fly due south or to only follow one particular geological feature it would be highly susceptible to getting lost. If a storm pushed the bird far west, then flying south would not necessarily get it to the correct destination. Also, what’s a bird to do if a landmark has been destroyed since the last migration? While the mechanism used for true navigation remains undiscovered, some researchers, such as Professor Thomas Collett, believe that the birds possess a 'cognitive map'. They believe that birds can use this map, along with the cues they gather from piloting and orienting and their internal clocks, to find their way.</p>
+                    <hr>
+                    <h3>7. Wind Power</h3>
+                    <p>Wind power has been used by humans for almost two millennia, usually in the form of windmills which ground grain or pumped water. Horizontal windmills were first introduced in ancient Persia before spreading throughout the Middle East and then being exported to Central Asia, China and India. The vertical windmills which are typical in European agriculture began to be used in the Middle Ages, initially in England, northern France and Flanders. At its peak in 1850, it is thought that there were around 200,000 windmills across Europe, but this number rapidly declined as the Industrial Revolution took hold.</p>
+                    <p>Now wind power is making a dramatic comeback in the form of renewable energy, and the distinctive sight of fields full of towering wind turbines is becoming common throughout the developed world. Wind power is a plentiful source of power, which does not produce gas emissions and uses little land. Although they require significant investment for construction, wind farms are far less costly to run than other energy sources, and their effect on the environment is limited. Denmark currently generates 40 per cent of its electrical power from wind and over 80 other countries around the world are using wind power to generate electricity. There is particularly substantial investment in wind energy in China, which already has the largest wind farm in the world, located in western Gansu province.</p>
+                    <p>Wind power works by very simply using the kinetic energy generated by wind to power generators which produce electricity. Each wind turbine consists of a tower made from tubular steel, on top of which sits a rotor, formed of blades and a hub, and a nacelle, within which sits the gear box and generator. As the wind flows towards the wind turbine, it propels the blades, a process optimised by a pitch system which adjusts the rotor so that it picks up the optimal amount of wind. This is supplemented by a yaw drive inside the tower, which turns the nacelle to keep the blades facing directly into the wind. An anemometre on the back of the turbine collects wind speed and direction data so that the yaw drive and pitch system can adjust the turbine accordingly. The computer system makes sure that high winds are avoided. In case of an emergency the rotors are also connected to a brake, which can shut them down at any time.</p>
+                    <p>The blades are connected to a low-speed shaft, so when the wind pushes the blades around this shaft also begins to spin. This in turn makes the cogs in the gear box spin, which transfers the rotation of the low-speed shaft onto a high-speed shaft, thus increasing the rotational speed to the rate required to generate energy. The spinning of the high-speed shaft then powers a 60-cycle AC generator, converting the energy into electricity which travels down the tower and into a power station where it is converted to the correct voltage to be used in homes, workplaces and factories.</p>
+                    <hr>
+                    <h3>8. Natural Gas: From the Ground to Your Home</h3>
+                    <p>Given the recent decline in the demand for oil and the move away from coal toward cleaner-burning energy sources, natural gas is expected to dominate fossil fuel production in the coming years. With global energy demands at an all-time high, natural gas may be the solution as it is highly efficient and abundantly available in certain areas of the world. But delivering this versatile energy source to consumers is a complex and multifaceted process.</p>
+                    <p>First, gas must be brought to Earth's surface and extracted by drilling into gas deposits, which can be found both on land and beneath the ocean floor. While extracting gas onshore involves drilling downward into gas deposits, accessing an offshore reserve necessitates first constructing floating platforms for the engineers to work from. Then, depending on how deep beneath the ocean's surface the gas deposit is located, the appropriate extraction technique is employed. If the natural gas supply is in shallow water, a technique called cable drilling, or percussion drilling, is used. This entails repeatedly dropping a cable with a heavy metal bit attached to it against the ocean floor until the reservoir is penetrated and the gas is released. The usual method of reaching a reservoir located at a greater depth, however, is to use a large rotary drill capable of spinning a metal drill bit thousands of feet into the soil if necessary. Once the reservoir has been breached, powerful pumps draw the gas toward the surface.</p>
+                    <p>The next stage is to pump the raw gas from the extraction site to a nearby processing plant, where operators reduce it to its principal component — methane. Natural gas is not a single gas but made up of various hydrocarbons, including crude oil, methane, propane, ethane, and butane. Water vapour, helium, nitrogen, and carbon dioxide are also sometimes present. The process of isolating methane and disposing of the other parts involves multiple steps, which can make the overall cost of natural gas production quite high. However, some byproducts, like propane, crude oil, and butane, all have value of their own and can be sold to offset the expenses of those various steps.</p>
+                    <p>After processing, the gas must be transported to its intended customer market through a vast underground pipeline system that can pump the resource from one place to another. In most cases, the gas is moved great distances, crossing state, provincial, and even international borders, to its eventual point of use. Metering stations are built along the length of the pipeline to allow the gas to be measured and monitored, while valves can be found every ten kilometres or so. These valves can be opened or closed to control the flow of gas through the pipeline so that, in the event that maintenance needs arise, the gas can be stopped to provide safe access to crews entering the interior of the pipe. The final step of the procedure is to deflect the gas into distribution lines, which convey it to local sources where it is used for, among other things, heating and electricity and as a power source for automobiles.</p>
+                    <hr>
+                    <h3>10. Urban Farming</h3>
+                    <p>Over the course of the last century, farming was transformed from a small-scale, subsistence-based activity to an industrialised global enterprise. However, the industry is currently under extreme strain from a lack of arable land. Furthermore, studies have shown that people will increasingly abandon farming in favour of more reliable work in cities. This will put added pressure on an already stretched global food supply. Societies must create innovative new ways of ensuring that their residents’ fundamental need for sustenance continues to be met.</p>
+                    <p>One trend that city planners around the world are embracing to address concerns about the growing lack of agricultural land is urban farming, which utilises infrastructure found in cities, such as buildings, vacant lots, and backyards to grow crops. One benefit of this practice is that fewer resources are used to transport food as growers and buyers are provided with fast access to agricultural yields. Also, because many urban farming projects use hydroponics, a method of growing plants in nutrient-enriched water, soil - which is increasingly facing mineral degradation due to harmful farming practices - is conserved. Finally, urban agriculture solves the problem of sometimes losing crops to extreme weather as city structures make it easier to cultivate plants in a strictly controlled environment.</p>
+                    <p>An exemplary model of urban agriculture is a farm located beneath Pasona headquarters in Tokyo, Japan, where more than 200 plant species grow in a 43,000-square-foot space. The plants are grown using both hydroponic and soil-based farming methods, and an intelligent climate control system monitors humidity, temperature, and breeze. Because the farm at Pasona is located underground and has no direct sunlight, which plants need to survive, artificial lighting sustains the crops planted there. On the other side of the globe, in New York City, people are turning to rooftop greenhouse farming. One such operation, called BrightFarms, boasts automated sensors to activate lights, fans, shade curtains, and heat blankets. It also has tanks to catch and store rainwater. Selling nearly 500 pounds of produce each day to local supermarkets and restaurants, BrightFarms is able to avoid the expense of investing in delivery vehicles while keeping its carbon footprint to a minimum.</p>
+                    <p>It is important to note that despite the success urban agriculture has so far experienced in places like Tokyo and New York, there remain significant obstacles to overcome. One challenge lies in supplying farms with adequate amounts of uncontaminated soil as soil in and around urban areas often contains high amounts of lead, which is poisonous to humans. Not using soil at all and relying instead on hydroponic systems is not yet an option everywhere since reliable and safe freshwater sources are scarce in many parts of the world, especially with global climate change negatively affecting precipitation rates. However, new developments, such as the ability to remove salt from ocean water for safe use in hydroponic systems and the creation of methods to treat contaminated soil, may help to resolve these issues one day soon.</p>
+                `,
+                questionsHTML: `
+                    <h3 class="text-xl font-bold bg-gray-200 p-2 rounded">Passage 1: Architectural Materials</h3>
+                    <p class="italic mb-2">Complete the notes below. Choose ONE WORD AND/OR A NUMBER from the passage.</p>
+                    <div class="font-bold underline mb-2">History of Architectural Materials</div>
+                    <ul class="list-disc pl-5 space-y-2 mb-6">
+                        <li>Most pre-medieval buildings in Europe used 1. <input type="text" class="fill-blank" data-qid="q1"> for construction.</li>
+                        <li>Stone construction became popular in the medieval period.</li>
+                        <li>Manmade materials were not widely used before the industrial age.</li>
+                        <li>Building the world’s highest skyscraper utilised 330,000 cubic metres of concrete and 2. <input type="text" class="fill-blank" data-qid="q2"> of steel.</li>
+                    </ul>
+
+                    <h3 class="text-xl font-bold bg-gray-200 p-2 rounded">Passage 2: Parrotfish Lifecycle</h3>
+                    <p class="italic mb-2">Complete the flow-chart. Choose ONE WORD ONLY.</p>
+                    <div class="border p-4 rounded text-center space-y-2 mb-6 bg-blue-50">
+                        <div class="font-bold">Spawning</div>
+                        <div>Adult parrotfish move into the open ocean to release their eggs.</div>
+                        <div class="my-1">&darr;</div>
+                        <div class="font-bold">Initial Stage</div>
+                        <div>Parrotfish enter the ocean's plankton fields as 3. <input type="text" class="fill-blank" data-qid="q3"></div>
+                        <div class="my-1">&darr;</div>
+                        <div class="font-bold">Juvenile Stage</div>
+                        <div>Juvenile parrotfish spend time in the 4. <input type="text" class="fill-blank" data-qid="q4"> before moving to the reefs.</div>
+                        <div class="my-1">&darr;</div>
+                        <div class="font-bold">Terminal Stage</div>
+                        <div>Adult male parrotfish live on the reef with a group of females.</div>
+                    </div>
+
+                    <h3 class="text-xl font-bold bg-gray-200 p-2 rounded">Passage 3: Zimbabwe's Eastgate Centre</h3>
+                    <p class="italic mb-2">Label the diagram below. Choose ONE WORD from the passage.</p>
+                    <div class="font-bold mb-2">Termite Mound Layout</div>
+                    <ul class="list-disc pl-5 space-y-2 mb-6">
+                        <li>central shaft (arrow pointing to middle chimney)</li>
+                        <li>air holes (arrow pointing to holes at top)</li>
+                        <li>the 5. <input type="text" class="fill-blank" data-qid="q5"> (arrow pointing to the bottom living area/base)</li>
+                        <li>radial 6. <input type="text" class="fill-blank" data-qid="q6"> (arrow pointing to base vents)</li>
+                    </ul>
+
+                    <h3 class="text-xl font-bold bg-gray-200 p-2 rounded">Passage 4: Prairie Grasses</h3>
+                    <p class="italic mb-2">Complete the notes. Choose NO MORE THAN TWO WORDS.</p>
+                    <div class="font-bold mb-2">How Prairie Grasses Survive</div>
+                    <div class="font-semibold mt-2">Harsh prairie conditions</div>
+                    <ul class="list-disc pl-5 space-y-2 mb-4">
+                        <li>Flat land with a few small hills</li>
+                        <li>A limited amount of protection from 7. <input type="text" class="fill-blank" data-qid="q7"> and high winds</li>
+                        <li>Some rainfall every year, but summer months bring drought</li>
+                    </ul>
+                    <div class="font-semibold mt-2">Prairie grasses' evolutionary adaptation</div>
+                    <ul class="list-disc pl-5 space-y-2 mb-6">
+                        <li>Stomata: Tiny holes on the 8. <input type="text" class="fill-blank" data-qid="q8"> of the leaves</li>
+                        <li>Open to allow carbon dioxide in and oxygen out, or closed to preserve moisture</li>
+                        <li>The stomata remain closed during the 9. <input type="text" class="fill-blank" data-qid="q9"> to decrease loss of water</li>
+                        <li>The plant pores are opened in the cooler nighttime air</li>
+                    </ul>
+
+                    <h3 class="text-xl font-bold bg-gray-200 p-2 rounded">Passage 5: The Ancient Chariot</h3>
+                    <p class="italic mb-2">Label the diagram. Choose ONE WORD ONLY.</p>
+                    <div class="font-bold mb-2">The Ancient Chariot</div>
+                    <ul class="list-disc pl-5 space-y-2 mb-6">
+                        <li>To reduce weight, 10. <input type="text" class="fill-blank" data-qid="q10"> wheels were used instead of traditional disk wheels.</li>
+                        <li>The 11. <input type="text" class="fill-blank" data-qid="q11"> was covered with metal to stop it from rubbing against the platform.</li>
+                    </ul>
+
+                    <h3 class="text-xl font-bold bg-gray-200 p-2 rounded">Passage 6: Avian Navigation</h3>
+                    <p class="italic mb-2">Complete the table. Choose ONE WORD AND/OR A NUMBER.</p>
+                    <div class="font-bold mb-2">Methods of Avian Navigation</div>
+                    <table class="w-full text-left border-collapse bg-white mb-6">
+                        <tr><td class="border p-2 font-semibold w-1/4">Piloting</td><td class="border p-2">Birds look for 12. <input type="text" class="fill-blank" data-qid="q12"> which they recognise to navigate by, much like humans do when performing daily errands.</td></tr>
+                        <tr><td class="border p-2 font-semibold">Orientation</td><td class="border p-2">It was discovered within the last 13. <input type="text" class="fill-blank" data-qid="q13"> that birds use cues such as the location of the sun or stars.</td></tr>
+                        <tr><td class="border p-2 font-semibold">True Navigation</td><td class="border p-2">Birds set a course between the current location and the ultimate 14. <input type="text" class="fill-blank" data-qid="q14"></td></tr>
+                    </table>
+
+                    <h3 class="text-xl font-bold bg-gray-200 p-2 rounded">Passage 7: Wind Power</h3>
+                    <p class="italic mb-2">Label the diagram. Choose NO MORE THAN TWO WORDS.</p>
+                    <div class="font-bold mb-2">How a Wind Turbine Works</div>
+                    <ul class="list-disc pl-5 space-y-2 mb-6">
+                        <li>A 15. <input type="text" class="fill-blank" data-qid="q15"> controls the direction of the nacelle.</li>
+                        <li>An anemometre collects 16. <input type="text" class="fill-blank" data-qid="q16"> about the speed and direction of the wind.</li>
+                        <li>Spinning cogs help increase the 17. <input type="text" class="fill-blank" data-qid="q17"> to the required rate.</li>
+                        <li>The electricity goes down the tower to a 18. <input type="text" class="fill-blank" data-qid="q18">.</li>
+                    </ul>
+
+                    <h3 class="text-xl font-bold bg-gray-200 p-2 rounded">Passage 8: Natural Gas</h3>
+                    <p class="italic mb-2">Complete the flow-chart. Choose NO MORE THAN TWO WORDS.</p>
+                    <div class="font-bold mb-2">The Process of Extracting and Refining Natural Gas</div>
+                    <div class="border p-4 rounded text-center space-y-2 mb-6 bg-green-50">
+                        <div>If gas reserves are beneath the water's surface, 19. <input type="text" class="fill-blank" data-qid="q19"> are built.</div>
+                        <div class="text-sm italic text-gray-600 mt-1">Outcome: Engineers have a place to work from.</div>
+                        <div class="my-1">&darr;</div>
+                        <div>Engineers either drop a heavy metal bit against a reserve or make a hole in the 20. <input type="text" class="fill-blank" data-qid="q20"> in cases where reservoirs are deep.</div>
+                        <div class="text-sm italic text-gray-600 mt-1">Outcome: Natural gas is released and can be brought to the 21. <input type="text" class="fill-blank" data-qid="q21"> using pumps.</div>
+                        <div class="my-1">&darr;</div>
+                        <div>The gas is transported to a processing plant.</div>
+                        <div class="text-sm italic text-gray-600 mt-1">Outcome: Methane is separated from the 22. <input type="text" class="fill-blank" data-qid="q22"> and other elements that might be present.</div>
+                        <div class="my-1">&darr;</div>
+                        <div>Byproducts of natural gas are sold.</div>
+                        <div class="text-sm italic text-gray-600 mt-1">Outcome: The money can help pay for the various 23. <input type="text" class="fill-blank" data-qid="q23"> involved in isolating methane.</div>
+                    </div>
+
+                    <h3 class="text-xl font-bold bg-gray-200 p-2 rounded">Passage 10: Urban Farming</h3>
+                    <p class="italic mb-2">Complete the table. Choose NO MORE THAN TWO WORDS.</p>
+                    <table class="w-full text-left border-collapse bg-white mb-6">
+                        <thead>
+                            <tr class="bg-gray-100"><th class="border p-2 w-1/2">Problem</th><th class="border p-2 w-1/2">Solution</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td class="border p-2">More people will give up farming and move to cities.</td><td class="border p-2">Societies need to start developing new ways of feeding their people.</td></tr>
+                            <tr><td class="border p-2">There is a lack of land on which to grow agricultural crops.</td><td class="border p-2">Grow plants using urban 30. <input type="text" class="fill-blank" data-qid="q30"></td></tr>
+                            <tr><td class="border p-2">Crops are sometimes lost because of the 31. <input type="text" class="fill-blank" data-qid="q31"></td><td class="border p-2">Take care of plants in a 32. <input type="text" class="fill-blank" data-qid="q32"> environment.</td></tr>
+                            <tr><td class="border p-2">The farm beneath Pasona headquarters gets no 33. <input type="text" class="fill-blank" data-qid="q33"></td><td class="border p-2">Use artificial lighting to keep the plants alive.</td></tr>
+                            <tr><td class="border p-2">Buying and using delivery vehicles is an additional cost.</td><td class="border p-2">Sell products to 34. <input type="text" class="fill-blank" data-qid="q34"> clients.</td></tr>
+                            <tr><td class="border p-2">There has been a negative effect on 35. <input type="text" class="fill-blank" data-qid="q35"> due to climate change.</td><td class="border p-2">Remove the salt from seawater so it is safe to use on crops.</td></tr>
+                        </tbody>
+                    </table>
+                `,
+                answers: {
+                    q1: { text: "timber", explanation: { step1: "Tìm vật liệu phần lớn các tòa nhà ở châu Âu dùng trước thời trung cổ (pre-medieval).", step2: "Câu hỏi: 'Most pre-medieval... used ___' <-> Bài đọc: 'Before the medieval period, timber was the most widely used building material'.", step3: "'Before the medieval period' = 'pre-medieval'. Khớp từ khóa, điền 'timber'." } },
+                    q2: { text: "4,000 tonnes", explanation: { step1: "Tìm số lượng thép (steel) được dùng cùng 330,000 m3 bê tông.", step2: "Bài đọc: 'used 4,000 tonnes of steel in combination with 330,000 cubic metres of concrete'.", step3: "Con số đi kèm chữ steel là '4,000 tonnes'. (Ghi 4000 tonnes vẫn tính đúng)." } },
+                    q3: { text: "larvae", explanation: { step1: "Tìm danh từ chỉ dạng sống của cá khi vào vùng sinh vật phù du (plankton fields).", step2: "Bài đọc: 'their early life is spent as larvae in the ocean’s plankton population.'", step3: "'plankton fields' = 'plankton population'. Chúng sống dưới dạng (as) 'larvae' (ấu trùng)." } },
+                    q4: { text: "mangroves", explanation: { step1: "Giai đoạn vị thành niên (Juvenile Stage): Cá dành thời gian ở đâu trước khi chuyển ra rạn san hô?", step2: "Bài đọc: 'They then move to the mangroves as juveniles and then to a reef...'", step3: "Nơi chúng ở trước khi ra 'reef' là 'mangroves' (rừng ngập mặn)." } },
+                    q5: { text: "gallery", explanation: { step1: "Tìm vị trí/không gian mối sống ở dưới đáy (base) của tổ.", step2: "Bài đọc: 'live in a gallery at the base of it.'", step3: "Cụm 'the 5 ____' đi với mô tả 'arrow pointing to the bottom.../base'. Đáp án là 'gallery'." } },
+                    q6: { text: "vents", explanation: { step1: "Tìm bộ phận có tính chất 'radial' nằm ở đáy (base).", step2: "Bài đọc: 'Radial vents at the base intensify this action...'", step3: "Khớp trực tiếp cụm 'radial vents' ở vị trí 'base'. Từ điền là 'vents'." } },
+                    q7: { text: "solar radiation", explanation: { step1: "Tìm cụm từ đi cùng 'high winds' mà thực vật ít được bảo vệ khỏi.", step2: "Bài đọc: 'very little shelter from the solar radiation and harsh breezes.'", step3: "'limited protection' = 'very little shelter', 'high winds' = 'harsh breezes'. Suy ra điền 'solar radiation'." } },
+                    q8: { text: "epidermal layer", explanation: { step1: "Lỗ nhỏ (stomata) nằm trên bộ phận nào của lá?", step2: "Bài đọc: 'On the epidermal layer of the leaves are small holes, called stomata...'", step3: "Câu hỏi 'Tiny holes on the ____ of the leaves'. Thay 'On' thành phần cần điền là 'epidermal layer'." } },
+                    q9: { text: "daytime", explanation: { step1: "Tìm khoảng thời gian (during the ____) mà khí khổng đóng để giảm mất nước.", step2: "Bài đọc: 'In the daytime, the grasses keep their stomata shut to minimise moisture loss.'", step3: "'shut' = 'closed', 'minimise moisture loss' = 'decrease loss of water'. Thời điểm là 'daytime'." } },
+                    q10: { text: "spoked", explanation: { step1: "Tìm loại bánh xe mới giúp giảm trọng lượng, thay thế bánh xe đĩa (disk wheels).", step2: "Bài đọc: 'lightening the overall weight of the chariot by utilising newly invented spoked wheels rather than the traditional disk wheel.'", step3: "Chỉ được điền 1 từ ('ONE WORD ONLY'), do đó đáp án là 'spoked'." } },
+                    q11: { text: "axle", explanation: { step1: "Tìm bộ phận được bọc kim loại để ngừng cọ xát vào nền (platform).", step2: "Bài đọc: 'covered the axle with metal to prevent friction against the chariot’s platform.'", step3: "'stop it from rubbing' = 'prevent friction'. Bộ phận được bọc là trục xe 'axle'." } },
+                    q12: { text: "landmarks", explanation: { step1: "Chim tìm kiếm thứ gì để nhận diện đường bay, giống như con người làm?", step2: "Bài đọc: 'they move from one recognisable visual landmark to the next.' và 'birds know to follow landmarks...'", step3: "Có thể điền số ít 'landmark' hoặc số nhiều 'landmarks' đều được chấp nhận dựa vào bài đọc." } },
+                    q13: { text: "50 years", explanation: { step1: "Khoảng thời gian nào gần đây mà khoa học phát hiện chim dùng mặt trời/sao làm manh mối?", step2: "Bài đọc: 'Over the course of the last 50 years, scientists have observed birds using the sun and stars...'", step3: "'within the last' = 'Over the course of the last'. Giới hạn 'ONE WORD AND/OR A NUMBER' cho phép điền '50 years'." } },
+                    q14: { text: "destination", explanation: { step1: "Chim thiết lập đường bay giữa vị trí hiện tại và điểm đến cuối cùng (ultimate ____).", step2: "Bài đọc: 'requires the bird to determine its final destination and find a way to it from their current location.'", step3: "'ultimate' = 'final'. Điền 'destination'." } },
+                    q15: { text: "yaw drive", explanation: { step1: "Tìm thiết bị kiểm soát hướng của vỏ động cơ (nacelle).", step2: "Bài đọc: 'supplemented by a yaw drive inside the tower, which turns the nacelle...'", step3: "Cái làm quay vỏ động cơ ('turns the nacelle' = 'controls the direction of the nacelle') là 'yaw drive'." } },
+                    q16: { text: "data", explanation: { step1: "Máy đo gió (anemometre) thu thập cái gì về tốc độ và hướng gió?", step2: "Bài đọc: 'An anemometre on the back of the turbine collects wind speed and direction data...'", step3: "Máy đo này thu thập dữ liệu ('data'). Điền 'data' hoặc 'wind speed' (nhưng câu hỏi đã có chữ 'speed' ở sau). Chuẩn nhất là 'data'." } },
+                    q17: { text: "rotational speed", explanation: { step1: "Bánh răng xoay giúp tăng cái gì lên mức cần thiết?", step2: "Bài đọc: 'makes the cogs in the gear box spin... thus increasing the rotational speed to the rate required'", step3: "Cogs = bánh răng. Chúng giúp 'increasing the rotational speed'. Điền 'rotational speed'." } },
+                    q18: { text: "power station", explanation: { step1: "Điện đi xuống tháp và đi vào một ___.", step2: "Bài đọc: 'electricity which travels down the tower and into a power station where it is converted...'", step3: "Điền 'power station'." } },
+                    q19: { text: "floating platforms", explanation: { step1: "Nếu mỏ khí dưới mặt nước, người ta xây cái gì?", step2: "Bài đọc: 'accessing an offshore reserve necessitates first constructing floating platforms for the engineers to work from.'", step3: "'beneath the water's surface' = 'offshore reserve'. Kỹ sư xây dựng 'floating platforms'." } },
+                    q20: { text: "soil", explanation: { step1: "Kỹ sư tạo một lỗ trên cái gì nếu mỏ ở sâu?", step2: "Bài đọc: 'use a large rotary drill capable of spinning a metal drill bit thousands of feet into the soil if necessary.'", step3: "Khoan xuyên sâu vào 'soil' (đất). Điền 'soil'." } },
+                    q21: { text: "surface", explanation: { step1: "Khí tự nhiên được giải phóng và đưa lên ____ bằng máy bơm.", step2: "Bài đọc: 'powerful pumps draw the gas toward the surface.'", step3: "Máy bơm kéo khí lên trên 'surface' (bề mặt)." } },
+                    q22: { text: "hydrocarbons", explanation: { step1: "Methane được tách ra khỏi cái gì và các nguyên tố khác?", step2: "Bài đọc: 'Natural gas is not a single gas but made up of various hydrocarbons, including crude oil, methane, propane... Water vapour, helium, nitrogen... are also sometimes present.'", step3: "Methane được tách ('isolating methane') ra khỏi các 'hydrocarbons' khác và các chất khí khác (other elements). Từ điền hợp logic nhất là 'hydrocarbons' hoặc 'various hydrocarbons'." } },
+                    q23: { text: "steps", explanation: { step1: "Tiền bán sản phẩm phụ giúp chi trả cho nhiều ____ liên quan đến việc tách methane.", step2: "Bài đọc: 'can be sold to offset the expenses of those various steps.'", step3: "'help pay for' = 'offset the expenses'. Tiền được dùng để trả cho các 'steps' (bước)." } },
+                    q30: { text: "infrastructure", explanation: { step1: "Trồng cây bằng cách sử dụng ____ ở thành thị.", step2: "Bài đọc: 'urban farming, which utilises infrastructure found in cities... to grow crops.'", step3: "Sử dụng 'infrastructure' (cơ sở hạ tầng)." } },
+                    q31: { text: "extreme weather", explanation: { step1: "Cây trồng đôi khi bị mất đi do đâu?", step2: "Bài đọc: 'solves the problem of sometimes losing crops to extreme weather...'", step3: "Bị mất ('losing') do 'extreme weather' (thời tiết khắc nghiệt)." } },
+                    q32: { text: "strictly controlled", explanation: { step1: "Chăm sóc cây trong môi trường thế nào?", step2: "Bài đọc: 'cultivate plants in a strictly controlled environment.'", step3: "Môi trường được kiểm soát nghiêm ngặt 'strictly controlled' (hoặc 'controlled' cũng được)." } },
+                    q33: { text: "direct sunlight", explanation: { step1: "Trang trại dưới trụ sở Pasona không nhận được cái gì?", step2: "Bài đọc: 'Because the farm at Pasona is located underground and has no direct sunlight...'", step3: "Vì nằm dưới hầm nên 'has no direct sunlight'." } },
+                    q34: { text: "local", explanation: { step1: "Bán sản phẩm cho khách hàng/đối tác nào để tránh chi phí giao hàng?", step2: "Bài đọc: 'Selling nearly 500 pounds of produce each day to local supermarkets and restaurants, BrightFarms is able to avoid the expense of investing in delivery vehicles...'", step3: "Bán cho 'local' (siêu thị và nhà hàng địa phương). Chữ 'clients' thay cho cụm 'supermarkets and restaurants'. Đáp án: 'local'." } },
+                    q35: { text: "precipitation rates", explanation: { step1: "Biến đổi khí hậu gây tác động tiêu cực đến cái gì?", step2: "Bài đọc: 'global climate change negatively affecting precipitation rates.'", step3: "Tác động tiêu cực ('negatively affecting') tới 'precipitation rates' (tỷ lệ lượng mưa)." } },
+                }
+            },
+            {
+                id: "test-hackers",
+                title: "HACKERS TEST: Ford vs. GM",
+                content: `
+                    <h3>Ford vs. GM: A Rivalry of Automobile Giants</h3>
+                    <p>The modern auto industry had its origin in the United States, where two automobile giants, Ford Motor Company and General Motors, became the major players in one of the greatest corporate rivalries in economic history. Henry Ford’s Ford Motor Company started out quickly and enjoyed an early monopoly in car making. It became the dominant leader in production, economies of scale, and enjoyed widespread dealer networks. But before long, General Motors grew to become a formidable force in its own right. In the early 1910s, the two companies combined for more than half of the world automobile industry and were operating some of the largest factory complexes on earth. Despite their common ground in production and scale, the two firms nonetheless had significant differences in their business models and strategies.</p>
+                    <p>For Ford, its enormous investment in production facilities was singular in focus as it was entirely dedicated to the manufacture of a single model, the famous Model T. The company’s standardised design targeted mass markets and allowed them to keep production costs down to make a universal automobile for the 'common man'. Although this strategy proved excellent in the short term, it turned out to be extremely costly in the long term. When increased competition and lagging popularity for the Model T made it necessary for Ford to alter its product in the late 1920s, the facilities were not sufficiently equipped. Virtually every piece of equipment had to be torn down and rebuilt or replaced to facilitate the production of a different model. What’s worse, Ford did not alter his manufacturing strategy. He merely replicated it to produce a new model, the Model A, to replace the Model T. In short, while Ford excelled at being an entrepreneur, he developed a reputation for being unwilling to adapt to changing market realities.</p>
+                    <p>General Motors had a very different experience in the early 20th century. Although GM was second in market share in 1920, its total unit sales were less than 25 per cent of Ford’s. Yet GM had an advantage that seemingly was outside the scope of the rival’s founder: GM executives understood oligopolistic competition. The company’s first CEO, William Durant, set out to create a large automobile company by gaining control of numerous small companies which produced either automobiles or auto parts. Durant understood that the auto market was changeable. Thus, GM created factories that made use of standardised and interchangeable parts, such as the chassis, but which allowed for the production of various body styles and car sizes. The company also introduced luxury brands to appeal to a different sector of the population who desired, and could afford, something more unique and with more class. Finally, in a major marketing breakthrough, GM introduced annual model changes, and this annual product variety was influential in convincing customers to upgrade to new models even if their older cars were still fully functional.</p>
+                    <p>Durant’s successor, Alfred P. Sloan, built upon the original model and put in place procedures that conveyed detailed financial and performance information from all divisions to ensure that the entire operation could maximise returns on investment. He also sought to emphasise the use of interchangeable parts across models in addition to investing resources into discovering consumer trends and market conditions. This included the collecting of all manner of consumer-demand information, such as seasonal and long-term variations in demand, buyer income levels, commodity price trends, etc., so that they could develop predictive indicators of economic trends in light of past business cycles. This plan proved effective, and it meant GM would gradually overtake Ford in the following years, allowing it to maintain a dominant position in the rivalry for half a century.</p>
+                    <p>However, in the 70s and 80s, the market share held by General Motors began to erode in the face of foreign competition - from the Japanese in the budget lines and the Germans in the luxury lines - and this, in combination with GM’s antagonism toward growing concerns about safety and environmental quality, gave Ford the opportunity to come back to prominence by the 1990s. Between 1975 and 2000, GM’s market share plummeted from 55 to 27 per cent. Ford, though its market share did not catch up completely, fared better overall despite also experiencing challenges and setbacks. In the early 1980s, it suffered 3.3 billion dollars in losses before making a comeback mid-decade. It began to significantly cut production costs, and its new introduction for 1985, the aerodynamic Taurus, was very well received in the market. These changes, in combination with adapting to growing concerns about safety and the environment, allowed the company to remain successful.</p>
+                    <p>Then came the devastating automotive industry downturn following the financial crisis of 2008, which further complicated the plight of the two industry giants. In the years leading up to the crisis, Ford had made sound decisions that helped it avoid bankruptcy. For example, Ford had eliminated one of its largest vehicles, the Excursion, in anticipation of dwindling demand for gas-guzzling SUVs. They replaced its production with more production of medium-sized vehicles, which were more marketable as gas prices soared. GM did not have such foresight and continued to rely heavily on the production of trucks and SUVs. They also had amassed financial liabilities on par with the entire national debt of Mexico. Consequently, even laying off up to 21,000 workers and getting rid of three of its brands - keeping only Buick, Cadillac, GMC, and Chevrolet intact - could not keep it from declaring bankruptcy, which it did in June of 2009. There is no doubt that were it not for the enormous, and infamous, government bailout, General Motors would have ceased to exist.</p>
+                `,
+                questionsHTML: `
+                    <h3 class="text-xl font-bold mb-4">Questions 1-6</h3>
+                    <p class="italic mb-4">Complete the table below. Choose ONE WORD AND/OR A NUMBER from the passage for each answer.</p>
+                    <div class="border border-gray-300 rounded overflow-hidden mb-8">
+                        <table class="w-full text-left border-collapse bg-white">
+                            <thead>
+                                <tr class="bg-gray-200">
+                                    <th class="border border-gray-300 p-2 w-1/4">Company</th>
+                                    <th class="border border-gray-300 p-2 w-1/4">Original Strategy</th>
+                                    <th class="border border-gray-300 p-2 w-1/4">Achievements</th>
+                                    <th class="border border-gray-300 p-2 w-1/4">Failures</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="border border-gray-300 p-2 font-bold">Ford</td>
+                                    <td class="border border-gray-300 p-2">totally dedicated to making just one 1. <input type="text" class="fill-blank" data-qid="f1"></td>
+                                    <td class="border border-gray-300 p-2">began rapidly and boasted a 2. <input type="text" class="fill-blank" data-qid="f2"> in the automobile industry</td>
+                                    <td class="border border-gray-300 p-2">once had to rebuild or replace all 3. <input type="text" class="fill-blank" data-qid="f3"></td>
+                                </tr>
+                                <tr>
+                                    <td class="border border-gray-300 p-2 font-bold">General Motors</td>
+                                    <td class="border border-gray-300 p-2">capable of producing a range of car sizes and body 4. <input type="text" class="fill-blank" data-qid="f4"></td>
+                                    <td class="border border-gray-300 p-2">held a 5. <input type="text" class="fill-blank" data-qid="f5"> position in the rivalry for 50 years</td>
+                                    <td class="border border-gray-300 p-2">laid off as many as 6. <input type="text" class="fill-blank" data-qid="f6"> before declaring bankruptcy</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <h3 class="text-xl font-bold mb-4">Questions 7-14</h3>
+                    <p class="italic mb-4">Do the following statements agree with the views of the writer in Reading Passage? Choose YES, NO, or NOT GIVEN.</p>
+                    <div class="space-y-4 mb-8 text-lg">
+                        <div class="flex items-center space-x-4"><select class="p-1 border rounded" data-qid="f7"><option value="">---</option><option value="YES">YES</option><option value="NO">NO</option><option value="NOT GIVEN">NOT GIVEN</option></select><span>7. GM and Ford differed greatly in their business planning.</span></div>
+                        <div class="flex items-center space-x-4"><select class="p-1 border rounded" data-qid="f8"><option value="">---</option><option value="YES">YES</option><option value="NO">NO</option><option value="NOT GIVEN">NOT GIVEN</option></select><span>8. Ford’s use of a universal design saved money in the long term.</span></div>
+                        <div class="flex items-center space-x-4"><select class="p-1 border rounded" data-qid="f9"><option value="">---</option><option value="YES">YES</option><option value="NO">NO</option><option value="NOT GIVEN">NOT GIVEN</option></select><span>9. Ford changed his manufacturing plan to produce the Model A.</span></div>
+                        <div class="flex items-center space-x-4"><select class="p-1 border rounded" data-qid="f10"><option value="">---</option><option value="YES">YES</option><option value="NO">NO</option><option value="NOT GIVEN">NOT GIVEN</option></select><span>10. GM leaders had an understanding about competition that Henry Ford lacked.</span></div>
+                        <div class="flex items-center space-x-4"><select class="p-1 border rounded" data-qid="f11"><option value="">---</option><option value="YES">YES</option><option value="NO">NO</option><option value="NOT GIVEN">NOT GIVEN</option></select><span>11. Durant attempted to gain control of a company owned by Ford.</span></div>
+                        <div class="flex items-center space-x-4"><select class="p-1 border rounded" data-qid="f12"><option value="">---</option><option value="YES">YES</option><option value="NO">NO</option><option value="NOT GIVEN">NOT GIVEN</option></select><span>12. The yearly model changes introduced by GM were highly successful.</span></div>
+                        <div class="flex items-center space-x-4"><select class="p-1 border rounded" data-qid="f13"><option value="">---</option><option value="YES">YES</option><option value="NO">NO</option><option value="NOT GIVEN">NOT GIVEN</option></select><span>13. GM's investment in gathering consumer information ultimately was ineffective.</span></div>
+                        <div class="flex items-center space-x-4"><select class="p-1 border rounded" data-qid="f14"><option value="">---</option><option value="YES">YES</option><option value="NO">NO</option><option value="NOT GIVEN">NOT GIVEN</option></select><span>14. The 1985 Taurus had the most attractive design of any Ford vehicle.</span></div>
+                    </div>
+                `,
+                answers: {
+                    f1: { text: "model", explanation: { step1: "Xác định khoảng trống cần điền một danh từ chỉ cái mà Ford chỉ tập trung sản xuất.", step2: "Câu hỏi: 'totally dedicated to making just one ____' <-> Đoạn 2: 'singular in focus as it was entirely dedicated to the manufacture of a single model'.", step3: "Vì 'totally dedicated to making just one' tương đương với 'entirely dedicated to the manufacture of a single', từ cần điền là 'model'." } },
+                    f2: { text: "monopoly", explanation: { step1: "Tìm thành tựu ban đầu của Ford: 'began rapidly and boasted a ____'.", step2: "Câu hỏi <-> Đoạn 1: 'Ford Motor Company started out quickly and enjoyed an early monopoly in car making.'", step3: "'began rapidly' = 'started out quickly', 'boasted' = 'enjoyed'. Do đó đáp án là 'monopoly'." } },
+                    f3: { text: "equipment", explanation: { step1: "Tìm sự thất bại của Ford liên quan đến việc phải xây lại/thay thế toàn bộ: 'rebuild or replace all ____'.", step2: "Câu hỏi <-> Đoạn 2: 'Virtually every piece of equipment had to be torn down and rebuilt or replaced'.", step3: "Cụm 'all' tương ứng với 'Virtually every piece of'. Suy ra từ cần điền là 'equipment'." } },
+                    f4: { text: "styles", explanation: { step1: "Tìm chiến lược của GM: có khả năng sản xuất nhiều kích cỡ xe và 'body ____'.", step2: "Câu hỏi <-> Đoạn 3: 'allowed for the production of various body styles and car sizes.'", step3: "Ghép đôi 'car sizes' và 'body styles'. Từ cần điền là 'styles'." } },
+                    f5: { text: "dominant", explanation: { step1: "Thành tựu của GM: giữ vị trí ____ trong 50 năm.", step2: "Câu hỏi <-> Đoạn 4 (cuối): 'allowing it to maintain a dominant position in the rivalry for half a century.'", step3: "'held' = 'maintain', '50 years' = 'half a century'. Điền 'dominant'." } },
+                    f6: { text: "21,000", explanation: { step1: "Thất bại của GM: sa thải số lượng bao nhiêu trước khi phá sản ('laid off as many as ____').", step2: "Câu hỏi <-> Đoạn 6: 'even laying off up to 21,000 workers... could not keep it from declaring bankruptcy'.", step3: "Cụm 'as many as' = 'up to'. Điền '21,000'." } },
+                    f7: { text: "YES", explanation: { step1: "Xác định câu nhận định: GM và Ford khác biệt rất lớn trong kế hoạch kinh doanh.", step2: "Đoạn 1 (cuối): 'Despite their common ground... the two firms nonetheless had significant differences in their business models and strategies.'", step3: "'differed greatly' = 'had significant differences'. Thông tin trùng khớp hoàn toàn -> YES." } },
+                    f8: { text: "NO", explanation: { step1: "Xác định câu nhận định: Thiết kế chung của Ford giúp tiết kiệm tiền VỀ LÂU DÀI.", step2: "Đoạn 2: 'Although this strategy proved excellent in the short term, it turned out to be extremely costly in the long term.'", step3: "Câu hỏi nói 'saved money' nhưng bài đọc nói 'extremely costly' trong dài hạn. Thông tin đối lập -> NO." } },
+                    f9: { text: "NO", explanation: { step1: "Nhận định: Ford đã THAY ĐỔI kế hoạch sản xuất để làm mẫu Model A.", step2: "Đoạn 2: 'Ford did not alter his manufacturing strategy. He merely replicated it to produce a new model, the Model A'.", step3: "Câu hỏi nói có thay đổi, bài đọc khẳng định KHÔNG thay đổi ('did not alter'). Đối lập -> NO." } },
+                    f10: { text: "YES", explanation: { step1: "Nhận định: Lãnh đạo GM có hiểu biết về cạnh tranh mà Ford thiếu sót.", step2: "Đoạn 3: 'Yet GM had an advantage that seemingly was outside the scope of the rival’s founder: GM executives understood oligopolistic competition.'", step3: "Lãnh đạo GM hiểu cạnh tranh, điều nằm ngoài khả năng của Ford. Trùng khớp -> YES." } },
+                    f11: { text: "NOT GIVEN", explanation: { step1: "Nhận định: Durant cố gắng chiếm quyền kiểm soát một công ty do Ford sở hữu.", step2: "Đoạn 3: 'William Durant, set out to create a large automobile company by gaining control of numerous small companies...'", step3: "Bài đọc không hề có thông tin nào đề cập những công ty nhỏ này 'được sở hữu bởi Ford'. Do đó -> NOT GIVEN." } },
+                    f12: { text: "YES", explanation: { step1: "Nhận định: Việc GM thay đổi mẫu xe hàng năm rất thành công.", step2: "Đoạn 3: 'GM introduced annual model changes, and this annual product variety was influential in convincing customers to upgrade...'", step3: "'yearly' = 'annual'. Việc này được mô tả là 'major marketing breakthrough' và 'influential'. Trùng khớp -> YES." } },
+                    f13: { text: "NO", explanation: { step1: "Nhận định: Sự đầu tư của GM vào việc thu thập thông tin khách hàng cuối cùng KHÔNG HIỆU QUẢ.", step2: "Đoạn 4 mô tả việc thu thập dữ liệu và chốt lại: 'This plan proved effective, and it meant GM would gradually overtake Ford...'", step3: "Câu hỏi nói 'ineffective' nhưng bài nói 'proved effective'. Đối lập -> NO." } },
+                    f14: { text: "NOT GIVEN", explanation: { step1: "Nhận định: Chiếc Taurus 1985 có thiết kế HẤP DẪN NHẤT trong số mọi xe của Ford.", step2: "Đoạn 5: 'its new introduction for 1985, the aerodynamic Taurus, was very well received in the market.'", step3: "Bài đọc KHÔNG HỀ so sánh thiết kế chiếc Taurus là hấp dẫn nhất so với mọi chiếc xe khác của Ford. -> NOT GIVEN." } }
+                }
+            }
+        ];
+
+        // Advanced Vocabulary Extracted from ALL reading passages
+        const vocabList = [
+            { word: "Tensile strength", ipa: "/ˈten.saɪl streŋθ/", meaning: "Độ bền kéo (vật lý)", example: "Cast iron has a low tensile strength." },
+            { word: "Hermaphrodite", ipa: "/hɜːˈmæf.rə.daɪt/", meaning: "Động vật lưỡng tính", example: "Parrotfish are sequential hermaphrodites." },
+            { word: "Convection cycle", ipa: "/kənˈvek.ʃən ˈsaɪ.kəl/", meaning: "Chu trình đối lưu (nhiệt)", example: "Cooling the air creates a convection cycle in the structure." },
+            { word: "Dissipation", ipa: "/ˌdɪs.ɪˈpeɪ.ʃən/", meaning: "Sự tiêu tán (nhiệt, năng lượng)", example: "Each room has ducts resulting in heat dissipation." },
+            { word: "Precipitation", ipa: "/prɪˌsɪp.ɪˈteɪ.ʃən/", meaning: "Lượng mưa", example: "Climate change is negatively affecting precipitation rates." },
+            { word: "Hydroponic", ipa: "/ˌhaɪ.drəˈpɒn.ɪk/", meaning: "Thủy canh (trồng cây trong nước)", example: "The plants are grown using hydroponic farming methods." },
+            { word: "Arable land", ipa: "/ˈær.ə.bəl lænd/", meaning: "Đất canh tác", example: "The industry is under extreme strain from a lack of arable land." },
+            { word: "Anemometer", ipa: "/ˌæn.ɪˈmɒm.ɪ.tər/", meaning: "Máy đo tốc độ gió", example: "An anemometer on the back of the turbine collects data." },
+            { word: "Nacelle", ipa: "/nəˈsel/", meaning: "Vỏ động cơ (của tuabin)", example: "The yaw drive turns the nacelle to keep the blades facing the wind." },
+            { word: "Susceptible", ipa: "/səˈsep.tə.bəl/", meaning: "Dễ bị ảnh hưởng, nhạy cảm", example: "It would be highly susceptible to getting lost." },
+            { word: "Monopoly", ipa: "/məˈnɒp.əl.i/", meaning: "Sự độc quyền", example: "Ford enjoyed an early monopoly in car making." },
+            { word: "Formidable", ipa: "/ˈfɔː.mɪ.də.bəl/", meaning: "Đáng gờm, dữ dội", example: "General Motors grew to become a formidable force." },
+            { word: "Oligopolistic", ipa: "/ˌɒl.ɪˌɡɒp.əˈlɪs.tɪk/", meaning: "Thuộc về độc quyền nhóm", example: "GM executives understood oligopolistic competition." },
+            { word: "Antagonism", ipa: "/ænˈtæɡ.ən.ɪ.zəm/", meaning: "Thái độ thù địch", example: "GM’s antagonism toward growing concerns about safety." },
+            { word: "Plummet", ipa: "/ˈplʌm.ɪt/", meaning: "Lao dốc, sụt giảm mạnh", example: "GM’s market share plummeted from 55 to 27 per cent." },
+            { word: "Bailout", ipa: "/ˈbeɪl.aʊt/", meaning: "Sự cứu trợ tài chính", example: "Without the government bailout, GM would have ceased to exist." }
+        ];
+
+        // App State
+        let currentPassageIndex = 0;
+        let isSubmitted = false;
+
+        // DOM Elements
+        const selector = document.getElementById('passage-selector');
+        const passageContainer = document.getElementById('passage-container');
+        const questionsContainer = document.getElementById('questions-container');
+        const btnSubmit = document.getElementById('submit-btn');
+
+        // Toolbar DOM
+        const toolbar = document.getElementById('selection-toolbar');
+        const btnHighlight = document.getElementById('btn-highlight');
+        const btnNote = document.getElementById('btn-note');
+
+        // Note Modal DOM
+        const noteModal = document.getElementById('note-modal');
+        const noteInput = document.getElementById('note-input');
+        const btnSaveNote = document.getElementById('btn-save-note');
+        const btnCancelNote = document.getElementById('btn-cancel-note');
+        let currentRangeForNote = null;
+
+        // Vocab DOM
+        const btnVocab = document.getElementById('vocab-btn');
+        const vocabModal = document.getElementById('vocab-modal');
+        const closeVocabBtn = document.getElementById('close-vocab-btn');
+        const vocabListContainer = document.getElementById('vocab-list');
+
+        // Initialization
+        function init() {
+            // Populate selector
+            db.forEach((item, index) => {
+                const opt = document.createElement('option');
+                opt.value = index;
+                opt.textContent = item.title;
+                selector.appendChild(opt);
+            });
+
+            selector.addEventListener('change', (e) => {
+                loadPassage(parseInt(e.target.value));
+            });
+
+            // Load first passage
+            loadPassage(0);
+
+            // Populate Vocab
+            populateVocab();
+
+            // Events
+            btnSubmit.addEventListener('click', gradeAnswers);
+            btnVocab.addEventListener('click', () => vocabModal.classList.remove('hidden'));
+            closeVocabBtn.addEventListener('click', () => vocabModal.classList.add('hidden'));
+
+            // Highlight / Note logic
+            setupSelectionTools();
+        }
+
+        function loadPassage(index) {
+            currentPassageIndex = index;
+            isSubmitted = false;
+
+            const data = db[index];
+            passageContainer.innerHTML = data.content;
+            questionsContainer.innerHTML = data.questionsHTML;
+
+            btnSubmit.classList.remove('hidden');
+            btnVocab.classList.add('hidden');
+
+            // Reset toolbar just in case
+            hideToolbar();
+        }
+
+        // ====== HIGHLIGHT & NOTE LOGIC (CBT STYLE) ======
+        function setupSelectionTools() {
+            // Detect text selection in left pane
+            document.getElementById('left-pane').addEventListener('mouseup', (e) => {
+                setTimeout(() => {
+                    const selection = window.getSelection();
+                    if (selection.toString().trim().length > 0 && selection.rangeCount > 0) {
+                        const range = selection.getRangeAt(0);
+                        if (passageContainer.contains(range.commonAncestorContainer)) {
+                            const rect = range.getBoundingClientRect();
+                            showToolbar(rect);
+                        } else {
+                            hideToolbar();
+                        }
+                    } else {
+                        if (!toolbar.contains(e.target)) {
+                            hideToolbar();
+                        }
+                    }
+                }, 10);
+            });
+
+            btnHighlight.addEventListener('click', () => {
+                applyFormatting('highlight');
+                hideToolbar();
+                window.getSelection().removeAllRanges();
+            });
+
+            btnNote.addEventListener('click', () => {
+                const selection = window.getSelection();
+                if (selection.rangeCount > 0) {
+                    currentRangeForNote = selection.getRangeAt(0).cloneRange();
+                    noteModal.classList.remove('hidden');
+                    noteInput.value = "";
+                    noteInput.focus();
+                }
+                hideToolbar();
+            });
+
+            btnCancelNote.addEventListener('click', () => {
+                noteModal.classList.add('hidden');
+                currentRangeForNote = null;
+                window.getSelection().removeAllRanges();
+            });
+
+            btnSaveNote.addEventListener('click', () => {
+                const text = noteInput.value.trim();
+                if (text && currentRangeForNote) {
+                    applyFormatting('note', text, currentRangeForNote);
+                }
+                noteModal.classList.add('hidden');
+                currentRangeForNote = null;
+                window.getSelection().removeAllRanges();
+            });
+
+            // Remove highlight/note on click
+            passageContainer.addEventListener('click', (e) => {
+                if (e.target.classList.contains('highlight-yellow') || e.target.classList.contains('highlight-note')) {
+                    const parent = e.target.parentNode;
+                    while (e.target.firstChild) {
+                        parent.insertBefore(e.target.firstChild, e.target);
+                    }
+                    parent.removeChild(e.target);
+                    parent.normalize();
+                }
+            });
+        }
+
+        function showToolbar(rect) {
+            toolbar.style.display = 'flex';
+            toolbar.style.top = (rect.top + window.scrollY - 45) + 'px';
+            let leftPos = rect.left + (rect.width / 2) - (toolbar.offsetWidth / 2);
+            if (leftPos < 20) leftPos = 20;
+            toolbar.style.left = leftPos + 'px';
+        }
+
+        function hideToolbar() {
+            toolbar.style.display = 'none';
+        }
+
+        function applyFormatting(type, noteText = "", specificRange = null) {
+            const selection = window.getSelection();
+            if (!selection.rangeCount && !specificRange) return;
+
+            const range = specificRange || selection.getRangeAt(0);
+            const span = document.createElement('span');
+
+            if (type === 'highlight') {
+                span.className = 'highlight-yellow';
+            } else if (type === 'note') {
+                span.className = 'highlight-note relative group';
+                const tooltip = document.createElement('span');
+                tooltip.className = 'note-tooltip';
+                tooltip.textContent = noteText;
+                span.appendChild(tooltip);
+            }
+
+            try {
+                const fragment = range.extractContents();
+                if (type === 'note') {
+                    span.insertBefore(fragment, span.firstChild);
+                } else {
+                    span.appendChild(fragment);
+                }
+                range.insertNode(span);
+            } catch (e) {
+                console.warn("Lỗi bôi đen băng qua nhiều thẻ.");
+            }
+        }
+
+        // ====== GRADING & LINEAR THINKING LOGIC ======
+        function gradeAnswers() {
+            if (isSubmitted) return;
+
+            const data = db[currentPassageIndex];
+            const answerKeys = data.answers;
+            let score = 0;
+            let total = Object.keys(answerKeys).length;
+
+            const inputs = questionsContainer.querySelectorAll('input.fill-blank');
+            inputs.forEach(input => {
+                const qid = input.getAttribute('data-qid');
+                if (answerKeys[qid]) {
+                    checkAndExplain(input, input.value, answerKeys[qid], qid, 'input');
+                    if (isCorrect(input.value, answerKeys[qid].text)) score++;
+                }
+                input.readOnly = true;
+            });
+
+            const selects = questionsContainer.querySelectorAll('select');
+            selects.forEach(select => {
+                const qid = select.getAttribute('data-qid');
+                if (answerKeys[qid]) {
+                    checkAndExplain(select, select.value, answerKeys[qid], qid, 'select');
+                    if (isCorrect(select.value, answerKeys[qid].text)) score++;
+                }
+                select.disabled = true;
+            });
+
+            isSubmitted = true;
+            btnSubmit.classList.add('hidden');
+            btnVocab.classList.remove('hidden');
+
+            alert(`Bạn đã đúng ${score}/${total} câu! Hãy kéo xuống dưới mỗi câu hỏi để xem giải thích (Linear Thinking) và học từ vựng.`);
+        }
+
+        function isCorrect(userAns, trueAns) {
+            const cleanUser = userAns.toString().trim().toLowerCase().replace(/,/g, '');
+            const cleanTrue = trueAns.toString().trim().toLowerCase().replace(/,/g, '');
+            return cleanUser === cleanTrue || cleanUser === cleanTrue.split(' ')[0] || cleanTrue.includes(cleanUser) && cleanUser.length > 3;
+        }
+
+        function checkAndExplain(domEl, userVal, answerData, qid, type) {
+            const correct = isCorrect(userVal, answerData.text);
+            const wrapper = domEl.parentNode;
+
+            if (type === 'input') {
+                if (correct) {
+                    domEl.classList.add('correct-ans');
+                } else {
+                    domEl.classList.add('wrong-ans');
+                    const spanAns = document.createElement('span');
+                    spanAns.className = "text-green-600 font-bold ml-2";
+                    spanAns.innerText = `[Đáp án: ${answerData.text}]`;
+                    wrapper.appendChild(spanAns);
+                }
+            } else {
+                domEl.classList.remove('border');
+                if (correct) {
+                    domEl.classList.add('bg-green-100', 'text-green-800', 'border-green-500', 'border-2', 'font-bold');
+                } else {
+                    domEl.classList.add('bg-red-100', 'text-red-800', 'border-red-500', 'border-2', 'line-through');
+                    const spanAns = document.createElement('span');
+                    spanAns.className = "text-green-600 font-bold ml-2 bg-green-100 px-2 rounded border border-green-500";
+                    spanAns.innerText = answerData.text;
+                    wrapper.appendChild(spanAns);
+                }
+            }
+
+            if (domEl.closest('table')) {
+                const tr = domEl.closest('tr');
+                const expRow = document.createElement('tr');
+                expRow.className = "bg-blue-50 border-b-4 border-blue-400 text-base text-left";
+
+                const columns = domEl.closest('table').querySelectorAll('td, th').length;
+                expRow.innerHTML = `
+                    <td colspan="${columns > 2 ? columns : 2}" class="p-4 relative">
+                        <div class="absolute top-0 left-0 bg-blue-500 text-white text-xs px-2 py-1 rounded-br font-bold">DOL's Linear Thinking</div>
+                        <div class="mt-3 space-y-2 text-gray-800 font-normal">
+                            <p><strong>Bước 1:</strong> ${answerData.explanation.step1}</p>
+                            <p><strong>Bước 2:</strong> ${answerData.explanation.step2}</p>
+                            <p><strong>Bước 3:</strong> ${answerData.explanation.step3}</p>
+                        </div>
+                    </td>
+                `;
+                if (!tr.nextElementSibling || !tr.nextElementSibling.classList.contains('bg-blue-50')) {
+                    tr.parentNode.insertBefore(expRow, tr.nextSibling);
+                } else {
+                    const container = tr.nextElementSibling.querySelector('.mt-3');
+                    container.innerHTML += `
+                        <hr class="my-2 border-blue-200">
+                        <p class="text-blue-800 font-semibold mb-1">Giải thích câu tiếp theo:</p>
+                        <p><strong>Bước 1:</strong> ${answerData.explanation.step1}</p>
+                        <p><strong>Bước 2:</strong> ${answerData.explanation.step2}</p>
+                        <p><strong>Bước 3:</strong> ${answerData.explanation.step3}</p>
+                    `;
+                }
+            } else {
+                const expDiv = document.createElement('div');
+                expDiv.className = "mt-2 p-4 bg-blue-50 border border-blue-200 rounded text-base relative text-left shadow-inner mb-4 w-full";
+                expDiv.innerHTML = `
+                    <div class="absolute top-0 left-0 bg-blue-500 text-white text-xs px-2 py-1 rounded-br rounded-tl font-bold">DOL's Linear Thinking</div>
+                    <div class="mt-3 space-y-2 text-gray-800 font-normal">
+                        <p><strong>Bước 1:</strong> ${answerData.explanation.step1}</p>
+                        <p><strong>Bước 2:</strong> ${answerData.explanation.step2}</p>
+                        <p><strong>Bước 3:</strong> ${answerData.explanation.step3}</p>
+                    </div>
+                `;
+                wrapper.parentNode.insertBefore(expDiv, wrapper.nextSibling);
+            }
+        }
+
+        function populateVocab() {
+            vocabListContainer.innerHTML = "";
+            vocabList.forEach(item => {
+                const card = document.createElement('div');
+                card.className = "bg-white p-4 border border-purple-200 rounded shadow-sm hover:shadow-md transition";
+                card.innerHTML = `
+                    <div class="font-bold text-xl text-purple-800">${item.word}</div>
+                    <div class="text-sm text-gray-500 mb-2">${item.ipa}</div>
+                    <div class="text-gray-800 mb-1"><strong>Nghĩa:</strong> ${item.meaning}</div>
+                    <div class="text-gray-600 italic text-sm"><strong>Ví dụ:</strong> "${item.example}"</div>
+                `;
+                vocabListContainer.appendChild(card);
+            });
+        }
+
+        // Run
+        window.addEventListener('DOMContentLoaded', init);
+
+    </script>
+</body>
+
+</html>
